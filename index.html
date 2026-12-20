@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الاتحاد العام لطلبة فلسطين | General Union of Palestine Students (GUPS)</title>
+<meta name="description" content="الموقع الرسمي للاتحاد العام لطلبة فلسطين (GUPS) — تأسس في القاهرة عام 1959. الأخبار الرسمية، الفروع العالمية، الهيكل التنظيمي، بوابة الطلبة، والمشاركة.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<style>
+  :root {
+    --crimson: #AC2F27;
+    --crimson-vivid: #CE3946;
+    --madder: #793831;
+    --espresso: #311B12;
+    --obsidian: #20131A;
+    --linen: #DACEBF;
+    --canvas: #FAF7F2;
+    --surface: #FFFFFF;
+    --muted: #655851;
+    --border: #E6DDD1;
+    --teal: #32ACA9;
+    --saffron: #CF8B40;
+    --sky: #50B6C0;
+    --coral: #FA7C84;
+    --font-ar: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+    --font-en: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --radius: 6px;
+    --shadow-sm: 0 2px 10px rgba(32,19,26,0.06);
+    --shadow-md: 0 12px 32px rgba(32,19,26,0.12);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font-ar);
+    background: var(--canvas);
+    color: var(--espresso);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  html[lang="en"] body { font-family: var(--font-en); }
+  a { color: inherit; text-decoration: none; }
+  button, input, select, textarea { font-family: inherit; }
+  .container { width: min(1240px, 92%); margin: 0 auto; }
+
+  .site-header {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    transition: background 0.35s var(--ease), border-color 0.35s var(--ease);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    background: rgba(32,19,26,0.38);
+    backdrop-filter: blur(10px);
+    color: #FAF7F2;
+  }
+  .site-header.scrolled {
+    background: rgba(250,247,242,0.97);
+    color: var(--espresso);
+    border-bottom-color: var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+  .header-inner { display: flex; align-items: center; justify-content: space-between; height: 76px; gap: 20px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 42px; height: 42px; border-radius: 6px;
+    background: var(--crimson); color: #fff;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 13px; letter-spacing: 0.04em;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .brand-text strong { display: block; font-size: 15px; font-weight: 700; line-height: 1.25; }
+  .brand-text span { display: block; font-size: 11px; opacity: 0.82; }
+
+  .main-nav { display: flex; align-items: center; gap: 22px; }
+  .nav-link { font-size: 14px; font-weight: 500; padding: 6px 0; opacity: 0.92; transition: opacity 0.2s, color 0.2s; }
+  .nav-link:hover { opacity: 1; color: var(--crimson-vivid); }
+  .site-header.scrolled .nav-link:hover { color: var(--crimson); }
+  .nav-dropdown { position: relative; }
+  .dropdown-menu {
+    position: absolute; top: 100%; inset-inline-start: 0; min-width: 210px;
+    background: var(--surface); color: var(--espresso);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow-md); padding: 8px;
+    opacity: 0; pointer-events: none; transform: translateY(8px);
+    transition: all 0.22s var(--ease);
+  }
+  .nav-dropdown:hover .dropdown-menu, .nav-dropdown:focus-within .dropdown-menu { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .dropdown-menu a { display: block; padding: 9px 12px; border-radius: 4px; font-size: 13px; }
+  .dropdown-menu a:hover { background: var(--canvas); color: var(--crimson); }
+
+  .header-actions { display: flex; align-items: center; gap: 10px; }
+  .lang-btn {
+    border: 1px solid currentColor; background: transparent; color: inherit;
+    padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn-primary {
+    background: var(--crimson); color: #fff; border: 1px solid var(--crimson);
+    padding: 9px 18px; border-radius: 4px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+    transition: background 0.22s var(--ease), transform 0.22s var(--ease);
+  }
+  .btn-primary:hover { background: var(--madder); border-color: var(--madder); transform: translateY(-1px); }
+  .btn-ghost {
+    background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.45);
+    padding: 9px 18px; border-radius: 4px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-ghost:hover { background: rgba(255,255,255,0.12); border-color: #fff; }
+  .mobile-toggle { display: none; background: transparent; border: 1px solid currentColor; color: inherit; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
+
+  .hero {
+    position: relative; min-height: 88vh; display: flex; align-items: flex-end;
+    background: var(--obsidian); color: #FAF7F2; overflow: hidden; padding: 140px 0 72px;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background-image: url('./assets/hero-campus.jpg');
+    background-size: cover; background-position: center 35%;
+    transform: scale(1.02); transition: transform 1.2s var(--ease);
+  }
+  .hero:hover .hero-bg { transform: scale(1.045); }
+  .hero-scrim {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(32,19,26,0.5) 0%, rgba(32,19,26,0.62) 45%, rgba(32,19,26,0.92) 100%);
+  }
+  .hero-content { position: relative; z-index: 2; max-width: 780px; }
+  .hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600;
+    color: var(--linen); border: 1px solid rgba(218,206,191,0.35);
+    padding: 6px 14px; border-radius: 4px; margin-bottom: 22px;
+    background: rgba(32,19,26,0.45); backdrop-filter: blur(6px);
+  }
+  .hero-eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: var(--crimson-vivid); display: inline-block; }
+  .hero h1 { font-size: clamp(2.1rem, 4.4vw, 3.6rem); font-weight: 700; line-height: 1.18; margin-bottom: 20px; }
+  .hero p { font-size: clamp(1rem, 1.35vw, 1.16rem); color: rgba(250,247,242,0.88); max-width: 640px; margin-bottom: 32px; }
+  .hero-cta-row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 42px; }
+  .hero-metrics {
+    display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr));
+    gap: 18px; border-top: 1px solid rgba(218,206,191,0.22); padding-top: 22px;
+  }
+  .metric strong { display: block; font-size: 1.65rem; font-weight: 700; color: #fff; line-height: 1.15; }
+  .metric span { display: block; font-size: 12px; color: var(--linen); margin-top: 4px; }
+
+  .tatreez-strip {
+    height: 16px; width: 100%;
+    background-image: url('./assets/tatreez-divider-diamond.svg');
+    background-repeat: repeat-x; background-position: center; background-size: auto 16px;
+    background-color: var(--canvas);
+    border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  }
+  .tatreez-strip.dark {
+    background-color: var(--obsidian);
+    background-image: url('./assets/tatreez-rosette-band.svg');
+    background-size: auto 18px; height: 18px;
+    border-color: rgba(218,206,191,0.14);
+  }
+
+  section { padding: 84px 0; position: relative; }
+  .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 40px; flex-wrap: wrap; }
+  .section-kicker { font-size: 12px; font-weight: 700; color: var(--crimson); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 8px; display: inline-block; }
+  .section-title { font-size: clamp(1.65rem, 2.8vw, 2.35rem); font-weight: 700; line-height: 1.25; color: var(--espresso); }
+  .section-desc { color: var(--muted); max-width: 600px; font-size: 15px; margin-top: 8px; }
+
+  .timeline-section { background: var(--canvas); overflow: hidden; }
+  .watermark-medallion {
+    position: absolute; inset-inline-end: -60px; top: 50%; transform: translateY(-50%);
+    width: 340px; height: 340px; opacity: 0.06; pointer-events: none;
+    background: url('./assets/tatreez-medallion-star.svg') center/contain no-repeat;
+  }
+  .timeline-track { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 16px; border-bottom: 2px solid var(--linen); margin-bottom: 28px; }
+  .tl-node {
+    flex: 0 0 auto; padding: 12px 18px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 4px; cursor: pointer; text-align: start; transition: all 0.22s var(--ease);
+  }
+  .tl-node strong { display: block; font-size: 17px; color: var(--espresso); }
+  .tl-node span { font-size: 12px; color: var(--muted); }
+  .tl-node.active, .tl-node:hover { border-color: var(--crimson); background: var(--espresso); color: #fff; }
+  .tl-node.active strong, .tl-node:hover strong, .tl-node.active span, .tl-node:hover span { color: #FAF7F2; }
+  .tl-detail {
+    display: grid; grid-template-columns: 160px 1fr; gap: 28px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-inline-start: 4px solid var(--crimson); padding: 28px; border-radius: 4px; position: relative; z-index: 2;
+  }
+  .tl-year-big { font-size: 2.6rem; font-weight: 700; color: var(--crimson); line-height: 1; }
+  .tl-loc { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+  .globe-section { background: var(--obsidian); color: #FAF7F2; }
+  .globe-section .section-title { color: #fff; }
+  .globe-section .section-kicker { color: var(--crimson-vivid); }
+  .globe-section .section-desc { color: rgba(250,247,242,0.72); }
+  .globe-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 36px; align-items: center; }
+  .globe-stage { position: relative; aspect-ratio: 1 / 1; max-width: 470px; width: 100%; margin: 0 auto; display: grid; place-items: center; }
+  #globeCanvas { width: 100%; height: 100%; cursor: grab; display: block; }
+  #globeCanvas:active { cursor: grabbing; }
+  .globe-hint { text-align: center; font-size: 12px; color: var(--linen); opacity: 0.78; margin-top: 10px; }
+  .branch-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .branch-chip {
+    padding: 8px 14px; border-radius: 4px; font-size: 13px; cursor: pointer;
+    border: 1px solid rgba(218,206,191,0.28); background: rgba(255,255,255,0.04); color: #FAF7F2; transition: all 0.2s;
+  }
+  .branch-chip.active, .branch-chip:hover { background: var(--crimson); border-color: var(--crimson); }
+  .branch-panel { background: rgba(255,255,255,0.04); border: 1px solid rgba(218,206,191,0.18); border-radius: 6px; padding: 26px; }
+  .badge-status {
+    display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 3px; margin-bottom: 12px;
+    background: rgba(50,172,169,0.16); color: var(--teal); border: 1px solid rgba(50,172,169,0.35);
+  }
+  .branch-panel h3 { font-size: 1.4rem; margin-bottom: 10px; }
+  .branch-meta { display: grid; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(218,206,191,0.14); font-size: 13px; }
+  .branch-meta div { display: flex; justify-content: space-between; gap: 12px; }
+  .branch-meta span { color: var(--linen); opacity: 0.78; }
+  .branch-meta a { color: var(--sky); text-decoration: underline; }
+
+  .org-section { background: var(--surface); border-top: 1px solid var(--border); }
+  .org-tree { display: grid; gap: 14px; }
+  .org-level { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .org-node {
+    min-width: 210px; flex: 1 1 200px; max-width: 280px;
+    padding: 16px 18px; background: var(--canvas); border: 1px solid var(--border);
+    border-top: 3px solid var(--espresso); border-radius: 4px; cursor: pointer; text-align: center; transition: all 0.22s var(--ease);
+  }
+  .org-node.active, .org-node:hover { border-top-color: var(--crimson); background: #fff; box-shadow: var(--shadow-sm); transform: translateY(-2px); }
+  .org-node strong { display: block; font-size: 14px; }
+  .org-node span { display: block; font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .org-connector { width: 2px; height: 22px; background: var(--linen); margin: 0 auto; }
+  .org-detail-box {
+    margin-top: 24px; padding: 24px; border: 1px solid var(--border); background: var(--canvas); border-radius: 4px;
+    display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: center;
+  }
+  .org-detail-box p { color: var(--muted); max-width: 680px; font-size: 14px; margin-top: 6px; }
+  .governance-note { font-size: 12px; color: var(--madder); background: rgba(172,47,39,0.07); border: 1px solid rgba(172,47,39,0.2); padding: 8px 14px; border-radius: 4px; }
+
+  .news-section { background: var(--canvas); }
+  .filter-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tab-btn { padding: 7px 14px; font-size: 13px; border: 1px solid var(--border); background: var(--surface); color: var(--espresso); border-radius: 4px; cursor: pointer; }
+  .tab-btn.active, .tab-btn:hover { background: var(--espresso); color: #fff; border-color: var(--espresso); }
+  .newsroom-grid { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 28px; align-items: start; }
+  .news-lead { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+  .news-lead img { width: 100%; height: 320px; object-fit: cover; display: block; }
+  .news-lead-body { padding: 24px; }
+  .news-tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--crimson); margin-bottom: 8px; }
+  .news-lead-body h3 { font-size: 1.45rem; line-height: 1.35; margin-bottom: 10px; }
+  .news-lead-body p { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+  .news-date { font-size: 12px; color: var(--muted); }
+  .news-list { display: grid; border-top: 2px solid var(--espresso); }
+  .news-row { padding: 18px 4px; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 36px 1fr; gap: 14px; align-items: start; }
+  .news-idx { font-size: 18px; font-weight: 700; color: var(--crimson); line-height: 1.2; }
+  .news-row h4 { font-size: 15px; line-height: 1.45; margin-bottom: 5px; }
+  .news-row p { font-size: 12px; color: var(--muted); }
+
+  .opps-section { background: var(--surface); border-top: 1px solid var(--border); }
+  .opps-controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
+  .ctrl-input, .ctrl-select { padding: 10px 14px; border: 1px solid var(--border); border-radius: 4px; background: var(--canvas); color: var(--espresso); font-size: 13px; }
+  .ctrl-input { flex: 1 1 240px; }
+  .opps-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 4px; }
+  table.opps-table { width: 100%; border-collapse: collapse; min-width: 680px; font-size: 14px; }
+  .opps-table th { text-align: start; padding: 13px 16px; background: var(--canvas); border-bottom: 2px solid var(--espresso); font-size: 12px; }
+  .opps-table td { padding: 14px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 3px; }
+  .pill-teal { background: rgba(50,172,169,0.14); color: #197875; }
+  .pill-saffron { background: rgba(207,139,64,0.16); color: #8A581B; }
+  .pill-sky { background: rgba(80,182,192,0.16); color: #206B73; }
+  .pill-muted { background: #EEE8DF; color: var(--muted); }
+
+  .events-section { background: var(--canvas); }
+  .cal-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 28px; align-items: start; }
+  .calendar-card { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 22px; }
+  .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .cal-days-head, .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+  .cal-days-head span { font-size: 11px; font-weight: 700; color: var(--muted); padding: 6px 0; }
+  .cal-cell { aspect-ratio: 1 / 0.88; display: grid; place-items: center; border-radius: 4px; font-size: 13px; border: 1px solid transparent; cursor: pointer; position: relative; }
+  .cal-cell.has-event { background: rgba(172,47,39,0.09); border-color: rgba(172,47,39,0.35); color: var(--crimson); font-weight: 700; }
+  .cal-cell.has-event::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--crimson); position: absolute; bottom: 5px; }
+  .cal-cell.selected { background: var(--crimson); color: #fff; }
+  .cal-cell.selected::after { background: #fff; }
+  .event-detail-card { background: var(--surface); border: 1px solid var(--border); border-inline-start: 4px solid var(--espresso); padding: 24px; border-radius: 4px; }
+  .event-detail-card h3 { font-size: 1.25rem; margin: 10px 0; }
+
+  .join-section { background: var(--obsidian); color: #FAF7F2; }
+  .join-section .section-title { color: #fff; }
+  .join-section .section-kicker { color: var(--crimson-vivid); }
+  .join-section .section-desc { color: rgba(250,247,242,0.75); }
+  .join-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+  .join-tab { padding: 10px 18px; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid rgba(218,206,191,0.28); background: rgba(255,255,255,0.04); color: #FAF7F2; }
+  .join-tab.active, .join-tab:hover { background: var(--crimson); border-color: var(--crimson); }
+  .join-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; background: rgba(255,255,255,0.04); border: 1px solid rgba(218,206,191,0.18); border-radius: 6px; padding: 30px; }
+  .steps-list { display: grid; gap: 14px; margin-top: 16px; }
+  .step-item { display: flex; gap: 12px; align-items: start; border-bottom: 1px solid rgba(218,206,191,0.12); padding-bottom: 12px; }
+  .step-num { width: 26px; height: 26px; flex: 0 0 26px; border-radius: 4px; background: var(--crimson); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+  .live-form { display: grid; gap: 12px; }
+  .live-form input, .live-form textarea {
+    width: 100%; padding: 11px 14px; border-radius: 4px;
+    border: 1px solid rgba(218,206,191,0.24); background: rgba(255,255,255,0.06); color: #fff; font-size: 13px;
+  }
+  .live-form input::placeholder, .live-form textarea::placeholder { color: rgba(218,206,191,0.6); }
+  .form-feedback { font-size: 13px; padding: 10px 12px; border-radius: 4px; display: none; }
+  .form-feedback.ok { display: block; background: rgba(50,172,169,0.2); border: 1px solid var(--teal); color: #fff; }
+  .form-feedback.err { display: block; background: rgba(206,57,70,0.25); border: 1px solid var(--crimson-vivid); color: #fff; }
+
+  .support-section { background: var(--canvas); }
+  .support-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+  .faq-item { border: 1px solid var(--border); background: var(--surface); margin-bottom: 8px; border-radius: 4px; }
+  .faq-q { width: 100%; text-align: start; background: transparent; border: 0; padding: 15px 18px; font-size: 14px; font-weight: 600; color: var(--espresso); cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .faq-a { display: none; padding: 0 18px 16px; font-size: 13px; color: var(--muted); }
+  .faq-item.open .faq-a { display: block; }
+  .lib-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 4px; margin-bottom: 10px; font-size: 14px; }
+  .lib-row span { font-size: 12px; color: var(--muted); }
+
+  .site-footer { background: var(--obsidian); color: var(--linen); padding: 64px 0 32px; position: relative; overflow: hidden; }
+  .footer-cypress { position: absolute; top: 0; bottom: 0; inset-inline-end: 0; width: 42px; opacity: 0.14; background: url('./assets/tatreez-cypress-border.svg') repeat-y center/34px auto; pointer-events: none; }
+  .footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 32px; position: relative; z-index: 2; padding-bottom: 36px; border-bottom: 1px solid rgba(218,206,191,0.16); }
+  .site-footer h4 { color: #fff; font-size: 14px; margin-bottom: 14px; }
+  .site-footer ul { list-style: none; display: grid; gap: 8px; font-size: 13px; }
+  .footer-bottom { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-top: 22px; font-size: 12px; opacity: 0.78; position: relative; z-index: 2; }
+
+  @media (max-width: 960px) {
+    .main-nav { display: none; position: absolute; top: 76px; left: 0; right: 0; background: var(--obsidian); color: #fff; flex-direction: column; padding: 18px 24px; align-items: stretch; gap: 10px; }
+    .site-header.scrolled .main-nav { background: var(--surface); color: var(--espresso); border-bottom: 1px solid var(--border); }
+    .main-nav.open { display: flex; }
+    .mobile-toggle { display: inline-flex; }
+    .hero-metrics { grid-template-columns: repeat(2, 1fr); }
+    .globe-grid, .newsroom-grid, .cal-grid, .join-panel, .support-grid, .footer-grid { grid-template-columns: 1fr; }
+    .tl-detail { grid-template-columns: 1fr; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header" id="siteHeader">
+  <div class="container header-inner">
+    <a href="#top" class="brand">
+      <div class="brand-mark">GUPS</div>
+      <div class="brand-text">
+        <strong data-ar="الاتحاد العام لطلبة فلسطين" data-en="General Union of Palestine Students">الاتحاد العام لطلبة فلسطين</strong>
+        <span data-ar="تأسس في القاهرة • 1959" data-en="Founded in Cairo • 1959">تأسس في القاهرة • 1959</span>
+      </div>
+    </a>
+    <nav class="main-nav" id="mainNav">
+      <div class="nav-dropdown">
+        <a href="#history" class="nav-link" data-ar="عن الاتحاد ▾" data-en="About ▾">عن الاتحاد ▾</a>
+        <div class="dropdown-menu">
+          <a href="#history" data-ar="التاريخ والمحطات" data-en="History &amp; Timeline">التاريخ والمحطات</a>
+          <a href="#structure" data-ar="الهيكل التنظيمي" data-en="Organizational Structure">الهيكل التنظيمي</a>
+          <a href="#library" data-ar="المكتبة الرقمية" data-en="Digital Library">المكتبة الرقمية</a>
+        </div>
+      </div>
+      <a href="#branches" class="nav-link" data-ar="الانتشار العالمي" data-en="Global Branches">الانتشار العالمي</a>
+      <a href="#news" class="nav-link" data-ar="الأخبار والإعلام" data-en="News &amp; Media">الأخبار والإعلام</a>
+      <a href="#opportunities" class="nav-link" data-ar="بوابة الطلبة والفرص" data-en="Opportunities">بوابة الطلبة والفرص</a>
+      <a href="#events" class="nav-link" data-ar="الفعاليات" data-en="Events">الفعاليات</a>
+    </nav>
+    <div class="header-actions">
+      <button class="lang-btn" id="langToggle" type="button">EN</button>
+      <a href="#join" class="btn-primary" data-ar="بوابة المشاركة" data-en="Join &amp; Participate">بوابة المشاركة</a>
+      <button class="mobile-toggle" id="mobileToggle" type="button" aria-label="Menu">☰</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-scrim"></div>
+    <div class="container hero-content">
+      <div class="hero-eyebrow"><i></i><span data-ar="المؤسسة الطلابية الفلسطينية الجامعة • منذ 1959" data-en="The Representative Palestinian Student Union • Since 1959">المؤسسة الطلابية الفلسطينية الجامعة • منذ 1959</span></div>
+      <h1 data-ar="تمثيلٌ طلابيٌّ فلسطيني راسخ في الوطن والشتات" data-en="Representing Palestinian Students Across Homeland and Diaspora">تمثيلٌ طلابيٌّ فلسطيني راسخ في الوطن والشتات</h1>
+      <p data-ar="منصة مؤسسية حديثة تجمع تاريخ الاتحاد العام لطلبة فلسطين، وهيكله التنظيمي، وفروعه الموثقة حول العالم، والأخبار الرسمية، وفرص الطلبة والمشاركة." data-en="A modern institutional platform uniting GUPS heritage, constitutional structure, verified global branches, official news, and student opportunities.">منصة مؤسسية حديثة تجمع تاريخ الاتحاد العام لطلبة فلسطين، وهيكله التنظيمي، وفروعه الموثقة حول العالم، والأخبار الرسمية، وفرص الطلبة والمشاركة.</p>
+      <div class="hero-cta-row">
+        <a href="#branches" class="btn-primary" data-ar="استكشف الفروع العالمية" data-en="Explore Global Branches">استكشف الفروع العالمية</a>
+        <a href="#join" class="btn-ghost" data-ar="مسارات الانضمام والمشاركة" data-en="Participation Pathways">مسارات الانضمام والمشاركة</a>
+      </div>
+      <div class="hero-metrics">
+        <div class="metric"><strong>1959</strong><span data-ar="تاريخ التأسيس الرسمي (القاهرة)" data-en="Official Founding (Cairo)">تاريخ التأسيس الرسمي (القاهرة)</span></div>
+        <div class="metric"><strong>11</strong><span data-ar="مؤتمراً وطنياً عاماً موثقاً" data-en="Documented General Conferences">مؤتمراً وطنياً عاماً موثقاً</span></div>
+        <div class="metric"><strong data-ar="القدس" data-en="Jerusalem">القدس</strong><span data-ar="المقر الدائم (المؤقت: رام الله)" data-en="Permanent HQ (Interim: Ramallah)">المقر الدائم (المؤقت: رام الله)</span></div>
+        <div class="metric"><strong id="branchCountMetric">—</strong><span data-ar="فروع موثقة مدرجة حالياً" data-en="Verified Branches Listed">فروع موثقة مدرجة حالياً</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="tatreez-strip" aria-hidden="true"></div>
+
+  <section class="timeline-section" id="history">
+    <div class="watermark-medallion" aria-hidden="true"></div>
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker" data-ar="الهوية والتاريخ" data-en="Heritage &amp; Timeline">الهوية والتاريخ</span>
+          <h2 class="section-title" data-ar="محطات موثقة في مسيرة الاتحاد (1959–2026)" data-en="Documented Milestones (1959–2026)">محطات موثقة في مسيرة الاتحاد (1959–2026)</h2>
+        </div>
+      </div>
+      <div class="timeline-track" id="tlTrack"></div>
+      <div class="tl-detail" id="tlDetail"></div>
+    </div>
+  </section>
+
+  <div class="tatreez-strip dark" aria-hidden="true"></div>
+
+  <section class="globe-section" id="branches">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker" data-ar="الانتشار العالمي" data-en="Global Presence">الانتشار العالمي</span>
+          <h2 class="section-title" data-ar="خريطة الفروع التفاعلية ثلاثية الأبعاد" data-en="Interactive 3D Branches Globe">خريطة الفروع التفاعلية ثلاثية الأبعاد</h2>
+          <p class="section-desc" data-ar="اسحب الكرة الأرضية للتدوير أو اختر دولة لعرض بيانات الفرع الموثق مباشرة من قاعدة البيانات." data-en="Drag to rotate or select a country to view verified branch details live from the database.">اسحب الكرة الأرضية للتدوير أو اختر دولة لعرض بيانات الفرع الموثق مباشرة من قاعدة البيانات.</p>
+        </div>
+      </div>
+      <div class="globe-grid">
+        <div>
+          <div class="globe-stage"><canvas id="globeCanvas" width="520" height="520"></canvas></div>
+          <div class="globe-hint" data-ar="اسحب بالماوس أو اللمس لتدوير الكرة الأرضية" data-en="Drag to rotate the 3D globe">اسحب بالماوس أو اللمس لتدوير الكرة الأرضية</div>
+        </div>
+        <div>
+          <div class="branch-chips" id="branchChips"></div>
+          <div class="branch-panel" id="branchPanel"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="org-section" id="structure">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker" data-ar="الحوكمة والهيئات" data-en="Governance">الحوكمة والهيئات</span>
+          <h2 class="section-title" data-ar="الهيكل التنظيمي التفاعلي" data-en="Interactive Organizational Structure">الهيكل التنظيمي التفاعلي</h2>
+        </div>
+      </div>
+      <div class="org-tree">
+        <div class="org-level">
+          <button type="button" class="org-node active" data-org="congress"><strong>المؤتمر الوطني العام</strong><span>أعلى هيئة تشريعية وتقريرية</span></button>
+        </div>
+        <div class="org-connector"></div>
+        <div class="org-level">
+          <button type="button" class="org-node" data-org="admin"><strong>المجلس الإداري</strong><span>الهيئة الرقابية بين المؤتمرات</span></button>
+        </div>
+        <div class="org-connector"></div>
+        <div class="org-level">
+          <button type="button" class="org-node" data-org="exec"><strong>الهيئة التنفيذية</strong><span>القيادة المركزية والتنفيذ اليومي</span></button>
+          <button type="button" class="org-node" data-org="offices"><strong>اللجان والمكاتب المتخصصة</strong><span>ملفات العمل الطلابي والإعلامي</span></button>
+        </div>
+        <div class="org-connector"></div>
+        <div class="org-level">
+          <button type="button" class="org-node" data-org="branches"><strong>فروع الاتحاد</strong><span>الهيئات الإدارية المنتخبة قطرياً</span></button>
+          <button type="button" class="org-node" data-org="units"><strong>الوحدات الطلابية</strong><span>التمثيل الميداني في الجامعات والمدن</span></button>
+        </div>
+      </div>
+      <div class="org-detail-box" id="orgDetailBox"></div>
+    </div>
+  </section>
+
+  <div class="tatreez-strip" aria-hidden="true"></div>
+
+  <section class="news-section" id="news">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker" data-ar="مركز الأخبار والإعلام" data-en="Newsroom">مركز الأخبار والإعلام</span>
+          <h2 class="section-title" data-ar="الأخبار والبيانات الرسمية" data-en="News &amp; Official Statements">الأخبار والبيانات الرسمية</h2>
+        </div>
+        <div class="filter-tabs" id="newsTabs">
+          <button type="button" class="tab-btn active" data-cat="all">الكل</button>
+          <button type="button" class="tab-btn" data-cat="union">أخبار الاتحاد</button>
+          <button type="button" class="tab-btn" data-cat="statement">بيانات رسمية</button>
+          <button type="button" class="tab-btn" data-cat="branch">أخبار الفروع</button>
+          <button type="button" class="tab-btn" data-cat="report">تقارير</button>
+        </div>
+      </div>
+      <div class="newsroom-grid">
+        <article class="news-lead" id="newsLead"></article>
+        <div class="news-list" id="newsList"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="opps-section" id="opportunities">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker" data-ar="بوابة الطلبة" data-en="Student Portal">بوابة الطلبة</span>
+          <h2 class="section-title" data-ar="مركز الفرص والمنح" data-en="Opportunities Center">مركز الفرص والمنح</h2>
+        </div>
+      </div>
+      <div class="opps-controls">
+        <input type="search" id="oppSearch" class="ctrl-input" placeholder="ابحث عن منحة، تدريب، مؤتمر، أو دولة...">
+        <select id="oppCat" class="ctrl-select">
+          <option value="all">جميع التصنيفات</option>
+          <option value="scholarship">منح دراسية</option>
+          <option value="training">تدريبات</option>
+          <option value="conference">مؤتمرات</option>
+          <option value="exchange">برامج تبادل</option>
+          <option value="competition">مسابقات</option>
+        </select>
+      </div>
+      <div class="opps-table-wrap">
+        <table class="opps-table">
+          <thead><tr><th>العنوان</th><th>التصنيف</th><th>النطاق</th><th>الموعد النهائي</th><th>الحالة</th></tr></thead>
+          <tbody id="oppsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="events-section" id="events">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker" data-ar="مركز الفعاليات" data-en="Events Center">مركز الفعاليات</span>
+          <h2 class="section-title" data-ar="التقويم التفاعلي للفعاليات والمؤتمرات" data-en="Interactive Events Calendar">التقويم التفاعلي للفعاليات والمؤتمرات</h2>
+        </div>
+      </div>
+      <div class="cal-grid">
+        <div class="calendar-card">
+          <div class="cal-header">
+            <strong id="calMonthLabel">نوفمبر 2026</strong>
+            <span style="font-size:12px;color:var(--muted)">اختر يوماً مميزاً</span>
+          </div>
+          <div class="cal-days-head"><span>أحد</span><span>إثن</span><span>ثلا</span><span>أرب</span><span>خمي</span><span>جمع</span><span>سبت</span></div>
+          <div class="cal-days" id="calDays"></div>
+        </div>
+        <div class="event-detail-card" id="eventDetail"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="tatreez-strip dark" aria-hidden="true"></div>
+
+  <section class="join-section" id="join">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="section-kicker" data-ar="بوابة الانضمام والمشاركة" data-en="Participation Gateway">بوابة الانضمام والمشاركة</span>
+          <h2 class="section-title" data-ar="اختر مسار المشاركة المناسب لك" data-en="Choose Your Participation Pathway">اختر مسار المشاركة المناسب لك</h2>
+          <p class="section-desc" data-ar="جميع الطلبات تُرسل مباشرة وبأمان إلى قاعدة بيانات الاتحاد ولا تظهر لأي زائر." data-en="All submissions are saved securely to the database and visible only to authorized administrators.">جميع الطلبات تُرسل مباشرة وبأمان إلى قاعدة بيانات الاتحاد ولا تظهر لأي زائر.</p>
+        </div>
+      </div>
+      <div class="join-tabs" id="joinTabs">
+        <button type="button" class="join-tab active" data-path="membership">طلب عضوية</button>
+        <button type="button" class="join-tab" data-path="volunteer">طلب تطوع</button>
+        <button type="button" class="join-tab" data-path="initiative">تقديم مبادرة</button>
+        <button type="button" class="join-tab" data-path="partnership">شراكة مؤسسية</button>
+        <button type="button" class="join-tab" data-path="contact">تواصل واستفسار</button>
+      </div>
+      <div class="join-panel" id="joinPanel"></div>
+    </div>
+  </section>
+
+  <section class="support-section" id="library">
+    <div class="container support-grid">
+      <div>
+        <span class="section-kicker" data-ar="المكتبة الرقمية" data-en="Digital Library">المكتبة الرقمية</span>
+        <h2 class="section-title" style="margin-bottom:20px">الوثائق والأرشيف الرسمي</h2>
+        <div id="libraryList"></div>
+      </div>
+      <div>
+        <span class="section-kicker" data-ar="الأسئلة الشائعة" data-en="FAQ">الأسئلة الشائعة</span>
+        <h2 class="section-title" style="margin-bottom:20px">إجابات مختصرة</h2>
+        <div id="faqList"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-cypress" aria-hidden="true"></div>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="brand" style="margin-bottom:14px">
+          <div class="brand-mark">GUPS</div>
+          <div class="brand-text"><strong>الاتحاد العام لطلبة فلسطين</strong><span>General Union of Palestine Students</span></div>
+        </div>
+        <p style="font-size:13px;opacity:0.8;max-width:340px">المنصة المؤسسية الرسمية للاتحاد العام لطلبة فلسطين، تأسس في القاهرة عام 1959.</p>
+      </div>
+      <div><h4>الأقسام الرئيسية</h4><ul><li><a href="#history">التاريخ والمحطات</a></li><li><a href="#structure">الهيكل التنظيمي</a></li><li><a href="#branches">الفروع العالمية</a></li><li><a href="#news">الأخبار والبيانات</a></li></ul></div>
+      <div><h4>بوابة الطلبة</h4><ul><li><a href="#opportunities">مركز الفرص والمنح</a></li><li><a href="#events">التقويم التفاعلي</a></li><li><a href="#library">المكتبة الرقمية</a></li><li><a href="#join">بوابة المشاركة</a></li></ul></div>
+      <div><h4>مقرات موثقة</h4><ul><li>المقر الدائم: القدس، فلسطين</li><li>المقر المؤقت: رام الله، فلسطين</li><li>فرع الجزائر: <a href="https://www.gups-algeria.org/" target="_blank" rel="noopener" style="color:var(--sky)">gups-algeria.org</a></li><li><a href="./admin.html" style="opacity:0.65;font-size:12px">لوحة الإدارة</a></li></ul></div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 الاتحاد العام لطلبة فلسطين (GUPS)</span>
+      <span>عضوية دولية موثقة: اتحاد الشباب الديمقراطي العالمي</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+const sb = (window.supabase && window.GUPS_CONFIG)
+  ? window.supabase.createClient(window.GUPS_CONFIG.SUPABASE_URL, window.GUPS_CONFIG.SUPABASE_KEY)
+  : null;
+
+const esc = s => String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+// Header & Mobile
+window.addEventListener('scroll', () => document.getElementById('siteHeader').classList.toggle('scrolled', window.scrollY > 40));
+document.getElementById('mobileToggle').addEventListener('click', () => document.getElementById('mainNav').classList.toggle('open'));
+
+// AR / EN Toggle
+let currentLang = 'ar';
+const langBtn = document.getElementById('langToggle');
+langBtn.addEventListener('click', () => {
+  currentLang = currentLang === 'ar' ? 'en' : 'ar';
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+  langBtn.textContent = currentLang === 'ar' ? 'EN' : 'AR';
+  document.querySelectorAll('[data-ar][data-en]').forEach(el => { el.innerHTML = el.getAttribute('data-' + currentLang); });
+});
+
+// Timeline (Verified)
+const milestones = [
+  { year: '1959', loc: 'القاهرة', title: 'المؤتمر الوطني التأسيسي الأول', desc: 'تأسيس الاتحاد العام لطلبة فلسطين رسمياً في القاهرة بتاريخ 29 نوفمبر 1959.' },
+  { year: '1962', loc: 'غزة', title: 'المؤتمر الوطني الثاني والثالث', desc: 'عقد المؤتمر الثاني في غزة (28 أكتوبر 1962) وتبعه الثالث عام 1963.' },
+  { year: '1965', loc: 'القاهرة', title: 'المؤتمر الوطني الرابع', desc: 'انعقد في القاهرة (6 ديسمبر 1965) مع توسع التمثيل الطلابي الفلسطيني.' },
+  { year: '1969', loc: 'عمّان', title: 'المؤتمر الخامس والمجلس الإداري', desc: 'انتخاب مجلس إداري من 25 عضواً وتطوير اللوائح التنظيمية.' },
+  { year: '1971–74', loc: 'الجزائر', title: 'المؤتمران السادس والسابع', desc: 'انعقدا في الجزائر وانتُخب مجلس إداري من 27 عضواً.' },
+  { year: '1978', loc: 'بيروت', title: 'المؤتمر الوطني الثامن', desc: 'انعقد في بيروت (18–26 ديسمبر 1978) وانتُخب مجلس إداري من 33 عضواً.' },
+  { year: '1990', loc: 'بغداد', title: 'المؤتمر الوطني العاشر', desc: 'عُقد في بغداد وحمل اسم «دورة الشهيد خليل الوزير».' },
+  { year: '2026/07', loc: 'بيروت', title: 'المؤتمر الوطني العام الحادي عشر', desc: 'انعقد في بيروت (29–31 تموز/يوليو 2026) بعد انقطاع دام 36 عاماً.' },
+  { year: '2026/11', loc: 'رام الله', title: 'الدورة الأولى للمجلس الإداري', desc: 'التأمت في مقر منظمة التحرير برام الله بتاريخ 9 تشرين الثاني/نوفمبر 2026 («دورة الصمود والأمل»).' }
+];
+function renderTimeline(i) {
+  document.getElementById('tlTrack').innerHTML = milestones.map((m, idx) =>
+    `<button type="button" class="tl-node ${idx===i?'active':''}" onclick="renderTimeline(${idx})"><strong>${m.year}</strong><span>${m.loc}</span></button>`).join('');
+  const m = milestones[i];
+  document.getElementById('tlDetail').innerHTML = `<div><div class="tl-year-big">${m.year}</div><div class="tl-loc">${m.loc}</div></div><div><h3>${m.title}</h3><p style="color:var(--muted)">${m.desc}</p></div>`;
+}
+renderTimeline(8);
+
+// 3D Globe + Live Branches
+let branches = [
+  { code: 'dz', name_ar: 'الجزائر', lat: 36.7, lon: 3.0, status_ar: 'موثّق رسمياً', description_ar: 'فرع تاريخي فاعل يضم 17 وحدة طلابية موثقة ويقدم بوابة خدمات إلكترونية نشطة للطلبة الفلسطينيين في الجزائر.', structure_ar: 'هيئة إدارية منتخبة + وحدات طلابية جامعية', official_url: 'https://www.gups-algeria.org/' },
+  { code: 'ps', name_ar: 'فلسطين (المقر الدائم والمؤقت)', lat: 31.9, lon: 35.2, status_ar: 'مقر موثّق', description_ar: 'المقر الدائم للاتحاد في القدس، والمقر المؤقت في رام الله.', structure_ar: 'القيادة المركزية والمجلس الإداري', official_url: '' },
+  { code: 'us', name_ar: 'الولايات المتحدة', lat: 38.9, lon: -77.0, status_ar: 'موثّق إخبارياً', description_ar: 'تم الإعلان رسمياً عن إطلاق فرع الاتحاد في الولايات المتحدة وفق تغطية وفا.', structure_ar: 'قيد استكمال بيانات التواصل المعتمدة', official_url: '' }
+];
+let activeBranch = branches[0], targetRotY = -branches[0].lon * Math.PI / 180, rotY = targetRotY, rotX = 0.25, dragging = false, lastX = 0, lastY = 0;
+function renderBranchPanel() {
+  document.getElementById('branchCountMetric').textContent = branches.length;
+  document.getElementById('branchChips').innerHTML = branches.map(b =>
+    `<button type="button" class="branch-chip ${b.code===activeBranch.code?'active':''}" onclick="selectBranch('${esc(b.code)}')">${esc(b.name_ar)}</button>`).join('');
+  const b = activeBranch;
+  document.getElementById('branchPanel').innerHTML = `
+    <span class="badge-status">${esc(b.status_ar)}</span>
+    <h3>${esc(b.name_ar)}</h3>
+    <p style="font-size:14px;color:rgba(250,247,242,0.82)">${esc(b.description_ar || '')}</p>
+    <div class="branch-meta">
+      <div><span>الهيكل المعتمد</span><strong>${esc(b.structure_ar || 'يُحدّث بعد الاعتماد')}</strong></div>
+      <div><span>الموقع الرسمي</span>${b.official_url ? `<a href="${esc(b.official_url)}" target="_blank" rel="noopener">${esc(b.official_url.replace(/^https?:\/\//,''))}</a>` : '<strong>قيد التحديث</strong>'}</div>
+    </div>`;
+}
+window.selectBranch = code => {
+  activeBranch = branches.find(b => b.code === code) || branches[0];
+  targetRotY = -activeBranch.lon * Math.PI / 180;
+  renderBranchPanel();
+};
+
+const canvas = document.getElementById('globeCanvas'), ctx = canvas.getContext('2d');
+function project(lat, lon, r) {
+  const phi = lat * Math.PI / 180, theta = lon * Math.PI / 180 + rotY;
+  const x = r * Math.cos(phi) * Math.sin(theta), y0 = r * Math.sin(phi), z0 = r * Math.cos(phi) * Math.cos(theta);
+  return { x, y: -(y0 * Math.cos(rotX) - z0 * Math.sin(rotX)), z: y0 * Math.sin(rotX) + z0 * Math.cos(rotX) };
+}
+function drawGlobe() {
+  const w = canvas.width, h = canvas.height, cx = w/2, cy = h/2, r = w * 0.40;
+  ctx.clearRect(0, 0, w, h);
+  if (!dragging) rotY += (targetRotY - rotY) * 0.06;
+  const halo = ctx.createRadialGradient(cx, cy, r*0.85, cx, cy, r*1.16);
+  halo.addColorStop(0, 'rgba(172,47,39,0.28)'); halo.addColorStop(1, 'rgba(32,19,26,0)');
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, r*1.16, 0, Math.PI*2); ctx.fill();
+  const grad = ctx.createRadialGradient(cx - r*0.3, cy - r*0.3, r*0.1, cx, cy, r);
+  grad.addColorStop(0, '#3B2831'); grad.addColorStop(1, '#190E14');
+  ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = 'rgba(218,206,191,0.25)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(218,206,191,0.13)'; ctx.lineWidth = 0.8;
+  for (let lat = -60; lat <= 60; lat += 20) {
+    ctx.beginPath(); let first = true;
+    for (let lon = -180; lon <= 180; lon += 6) {
+      const p = project(lat, lon, r);
+      if (p.z > 0) { first ? (ctx.moveTo(cx+p.x, cy+p.y), first=false) : ctx.lineTo(cx+p.x, cy+p.y); } else first = true;
+    }
+    ctx.stroke();
+  }
+  for (let lon = -180; lon < 180; lon += 20) {
+    ctx.beginPath(); let first = true;
+    for (let lat = -84; lat <= 84; lat += 6) {
+      const p = project(lat, lon, r);
+      if (p.z > 0) { first ? (ctx.moveTo(cx+p.x, cy+p.y), first=false) : ctx.lineTo(cx+p.x, cy+p.y); } else first = true;
+    }
+    ctx.stroke();
+  }
+  branches.forEach(b => {
+    const p = project(b.lat, b.lon, r);
+    if (p.z > -10) {
+      const isAct = b.code === activeBranch.code;
+      ctx.beginPath(); ctx.arc(cx+p.x, cy+p.y, isAct?12:7, 0, Math.PI*2);
+      ctx.fillStyle = isAct ? 'rgba(206,57,70,0.3)' : 'rgba(50,172,169,0.22)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(cx+p.x, cy+p.y, isAct?5.5:4, 0, Math.PI*2);
+      ctx.fillStyle = '#CE3946'; ctx.fill();
+      ctx.fillStyle = '#FAF7F2'; ctx.font = '600 13px "IBM Plex Sans Arabic", sans-serif';
+      ctx.fillText(b.name_ar.split(' ')[0], cx+p.x + 12, cy+p.y + 4);
+    }
+  });
+  requestAnimationFrame(drawGlobe);
+}
+canvas.addEventListener('pointerdown', e => { dragging=true; lastX=e.clientX; lastY=e.clientY; });
+window.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  targetRotY += (e.clientX - lastX) * 0.008; rotY = targetRotY;
+  rotX = Math.max(-0.8, Math.min(0.8, rotX + (e.clientY - lastY) * 0.006));
+  lastX = e.clientX; lastY = e.clientY;
+});
+window.addEventListener('pointerup', () => dragging=false);
+drawGlobe();
+
+// Org Structure
+const orgInfo = {
+  congress: { title: 'المؤتمر الوطني العام', desc: 'أعلى هيئة تشريعية وتقريرية في الاتحاد. آخر مؤتمر موثّق هو المؤتمر الحادي عشر في بيروت (29–31 تموز/يوليو 2026).' },
+  admin: { title: 'المجلس الإداري', desc: 'الهيئة الرقابية العليا بين دورتي المؤتمر العام. انعقدت دورته الأولى في رام الله (9 تشرين الثاني/نوفمبر 2026).' },
+  exec: { title: 'الهيئة التنفيذية', desc: 'إدارة أعمال الاتحاد المركزية ومتابعة تنفيذ قرارات المؤتمر والمجلس الإداري وتمثيل الاتحاد دولياً.' },
+  offices: { title: 'اللجان والمكاتب المتخصصة', desc: 'ملفات العمل الطلابي والإعلامي والثقافي تُنشر مسمياتها وصلاحياتها فور اعتماد اللائحة المحدثة.' },
+  branches: { title: 'فروع الاتحاد', desc: 'هيئات إدارية منتخبة على مستوى الدول وفق النظام الأساسي للاتحاد.' },
+  units: { title: 'الوحدات الطلابية', desc: 'القاعدة الميدانية للاتحاد في الجامعات والمدن (مثال موثق: 17 وحدة طلابية بفرع الجزائر).' }
+};
+function showOrg(k) {
+  document.querySelectorAll('.org-node').forEach(n => n.classList.toggle('active', n.dataset.org === k));
+  const d = orgInfo[k];
+  document.getElementById('orgDetailBox').innerHTML = `<div><h3>${d.title}</h3><p>${d.desc}</p></div><div class="governance-note">الأسماء الرسمية تُضاف فقط بعد الاعتماد</div>`;
+}
+document.querySelectorAll('.org-node').forEach(btn => btn.addEventListener('click', () => showOrg(btn.dataset.org)));
+showOrg('congress');
+
+// Live News
+let allNews = [];
+const catLabels = { union: 'أخبار الاتحاد', branch: 'أخبار الفروع', statement: 'بيانات رسمية', article: 'مقالات', report: 'تقارير' };
+function renderNews(cat = 'all') {
+  const list = cat === 'all' ? allNews : allNews.filter(n => n.category === cat);
+  const lead = list.find(n => n.is_featured) || list[0];
+  document.getElementById('newsLead').innerHTML = lead ? `
+    <img src="${esc(lead.image_url || './assets/news-library.jpg')}" alt="${esc(lead.title_ar)}">
+    <div class="news-lead-body">
+      <span class="news-tag">${esc(catLabels[lead.category] || 'أخبار')}</span>
+      <h3>${esc(lead.title_ar)}</h3>
+      <p>${esc(lead.excerpt_ar || '')}</p>
+      <div class="news-date">${esc(lead.published_at || '')} ${lead.location_ar ? '— ' + esc(lead.location_ar) : ''}</div>
+    </div>` : `<div class="news-lead-body"><p>لا توجد أخبار منشورة في هذا التصنيف حالياً.</p></div>`;
+  const rest = list.filter(n => n !== lead);
+  document.getElementById('newsList').innerHTML = rest.length ? rest.map((n, i) => `
+    <div class="news-row"><div class="news-idx">0${i+1}</div><div>
+      <span class="news-tag" style="margin-bottom:3px">${esc(catLabels[n.category] || 'أخبار')}</span>
+      <h4>${esc(n.title_ar)}</h4>
+      <p>${esc(n.published_at || '')} ${n.location_ar ? '— ' + esc(n.location_ar) : ''}</p>
+    </div></div>`).join('') : `<div style="padding:18px;color:var(--muted);font-size:13px">يمكنك إضافة أخبار جديدة فوراً من لوحة الإدارة.</div>`;
+}
+document.querySelectorAll('#newsTabs .tab-btn').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('#newsTabs .tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active'); renderNews(btn.dataset.cat);
+}));
+
+// Live Opportunities
+let allOpps = [];
+const oppCatLabel = { scholarship: 'منح', training: 'تدريبات', conference: 'مؤتمرات', exchange: 'تبادل', volunteer: 'تطوع', competition: 'مسابقات' };
+const oppStatusLabel = { open: 'مفتوح', upcoming: 'قريباً', closed: 'مغلق' };
+function renderOpps() {
+  const q = document.getElementById('oppSearch').value.trim().toLowerCase();
+  const c = document.getElementById('oppCat').value;
+  const rows = allOpps.filter(o => (c==='all' || o.category===c) && (!q || ((o.title_ar||'')+(o.country_scope||'')).toLowerCase().includes(q)));
+  document.getElementById('oppsBody').innerHTML = rows.length ? rows.map(o => `
+    <tr>
+      <td><strong>${esc(o.title_ar)}</strong></td>
+      <td><span class="pill pill-teal">${esc(oppCatLabel[o.category] || o.category)}</span></td>
+      <td>${esc(o.country_scope)}</td>
+      <td>${esc(o.deadline || o.deadline_note || 'يُحدّد لاحقاً')}</td>
+      <td><span class="pill pill-muted">${esc(oppStatusLabel[o.status] || o.status)}</span></td>
+    </tr>`).join('') : `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:26px">لا توجد فرص منشورة حالياً. يمكن إضافتها من لوحة الإدارة.</td></tr>`;
+}
+document.getElementById('oppSearch').addEventListener('input', renderOpps);
+document.getElementById('oppCat').addEventListener('change', renderOpps);
+
+// Live Events Calendar (November 2026 default)
+let calEventsMap = {};
+function renderCal(selDay = 9) {
+  let html = '';
+  for (let d = 1; d <= 30; d++) {
+    const ev = calEventsMap[d];
+    html += `<div class="cal-cell ${ev?'has-event':''} ${selDay===d?'selected':''}" onclick="${ev?`renderCal(${d})`:''}">${d}</div>`;
+  }
+  document.getElementById('calDays').innerHTML = html;
+  const ev = calEventsMap[selDay] || Object.values(calEventsMap)[0];
+  document.getElementById('eventDetail').innerHTML = ev ? `
+    <span class="news-tag">${esc(ev.tag_ar || 'فعالية')}</span>
+    <h3>${esc(ev.title_ar)}</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px">${esc(ev.description_ar || '')}</p>
+    <div style="font-size:12px"><strong>التاريخ:</strong> ${esc(ev.event_date)}<br><strong>المكان:</strong> ${esc(ev.location_ar || '—')}</div>`
+    : `<p style="color:var(--muted)">لا توجد فعاليات مسجلة لهذا الشهر حالياً.</p>`;
+}
+
+// Live Join Gateway (real INSERT to gups_submissions)
+const joinPaths = {
+  membership: { title: 'طلب انتساب أو عضوية', desc: 'يُرسل طلبك الأولي بسرية تامة للهيئة الإدارية للفرع المختص لاستكمال إجراءات العضوية.', steps: ['تحديد الفرع/الدولة التابع لها','تقديم البيانات الأساسية','مراجعة الطلب والتواصل الرسمي','الربط بالوحدة الطلابية'] },
+  volunteer: { title: 'طلب تطوع ومشاركة', desc: 'شارك بوقتك ومهاراتك في الإعلام والفعاليات والترجمة والعمل الطلابي.', steps: ['تحديد مجال التطوع والمهارات','اختيار الدولة/الجامعة','التنسيق مع اللجان المختصة','الالتحاق بفريق العمل'] },
+  initiative: { title: 'تقديم مبادرة طلابية', desc: 'قدّم فكرة مشروع أو مبادرة تخدم الطلبة الفلسطينيين أكاديمياً أو ثقافياً.', steps: ['عرض مختصر للفكرة والأهداف','تحديد الفئة المستهدفة','دراسة المبادرة','الرد الرسمي وخطة الدعم'] },
+  partnership: { title: 'طلب شراكة مؤسسية', desc: 'للجامعات والمؤسسات والاتحادات الطلابية الراغبة في التعاون المؤسسي.', steps: ['تحديد صفة الجهة ومجال التعاون','مراجعة مكتب العلاقات الدولية','تحديد آليات التنفيذ المشترك'] },
+  contact: { title: 'تواصل واستفسار عام', desc: 'للاستفسارات العامة أو الإعلامية المباشرة.', steps: ['كتابة الموضوع ونص الرسالة','توجيه الاستفسار للجهة المعنية','الرد عبر البريد الإلكتروني'] }
+};
+function renderJoin(key) {
+  document.querySelectorAll('.join-tab').forEach(b => b.classList.toggle('active', b.dataset.path === key));
+  const p = joinPaths[key];
+  document.getElementById('joinPanel').innerHTML = `
+    <div>
+      <h3 style="font-size:1.5rem;margin-bottom:10px">${p.title}</h3>
+      <p style="font-size:14px;color:rgba(250,247,242,0.8)">${p.desc}</p>
+      <div class="steps-list">${p.steps.map((s,i)=>`<div class="step-item"><div class="step-num">${i+1}</div><div>${s}</div></div>`).join('')}</div>
+    </div>
+    <form class="live-form" id="liveSubForm">
+      <input type="text" name="full_name" placeholder="الاسم الكامل / اسم الجهة *" required>
+      <input type="email" name="email" placeholder="البريد الإلكتروني *" required>
+      <input type="text" name="country_branch" placeholder="الدولة / الفرع">
+      <input type="text" name="university_org" placeholder="الجامعة / المؤسسة (اختياري)">
+      <textarea name="message" rows="4" placeholder="تفاصيل الطلب أو الرسالة *" required></textarea>
+      <button type="submit" class="btn-primary" style="justify-content:center">إرسال الطلب بأمان</button>
+      <div class="form-feedback" id="formFeedback"></div>
+    </form>`;
+  document.getElementById('liveSubForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const fb = document.getElementById('formFeedback');
+    fb.className = 'form-feedback'; fb.style.display = 'none';
+    const fd = new FormData(e.target);
+    const payload = {
+      pathway: key,
+      full_name: fd.get('full_name').trim(),
+      email: fd.get('email').trim(),
+      country_branch: fd.get('country_branch').trim() || null,
+      university_org: fd.get('university_org').trim() || null,
+      message: fd.get('message').trim()
+    };
+    const { error } = await sb.from('gups_submissions').insert([payload]);
+    if (error) {
+      fb.className = 'form-feedback err';
+      fb.textContent = 'تعذر إرسال الطلب حالياً. تأكد من الاتصال وحاول مجدداً.';
+    } else {
+      fb.className = 'form-feedback ok';
+      fb.textContent = 'تم استلام طلبك بنجاح وحفظه بسرية في قاعدة بيانات الاتحاد.';
+      e.target.reset();
+    }
+  });
+}
+document.querySelectorAll('.join-tab').forEach(btn => btn.addEventListener('click', () => renderJoin(btn.dataset.path)));
+renderJoin('membership');
+
+// FAQ
+const faqs = [
+  { q: 'كيف تتم إدارة الأخبار والفروع والفعاليات في الموقع؟', a: 'عبر لوحة الإدارة المحمية (admin.html) المربوطة بـ Supabase؛ أي تحديث يظهر فوراً على الموقع دون تعديل أي كود.' },
+  { q: 'هل طلبات العضوية والمشاركة محمية؟', a: 'نعم، جدول الطلبات يسمح بالإرسال فقط للزوار (INSERT)، ولا يمكن قراءة أي طلب إلا لحسابات المشرفين المصرح لهم.' },
+  { q: 'كيف تتم إضافة دولة أو فرع جديد على الكرة الأرضية؟', a: 'من تبويب الفروع داخل لوحة الإدارة مع إدخال الإحداثيات الجغرافية والرابط الرسمي.' }
+];
+document.getElementById('faqList').innerHTML = faqs.map((f, i) =>
+  `<div class="faq-item ${i===0?'open':''}"><button type="button" class="faq-q" onclick="this.parentElement.classList.toggle('open')"><span>${f.q}</span><span>+</span></button><div class="faq-a">${f.a}</div></div>`).join('');
+
+// Load Live Data from Supabase
+async function loadAllData() {
+  if (!sb) { renderBranchPanel(); renderNews(); renderOpps(); renderCal(9); return; }
+  const [br, nw, op, ev, lib] = await Promise.all([
+    sb.from('gups_branches').select('*').order('sort_order'),
+    sb.from('gups_news').select('*').order('published_at', { ascending: false }),
+    sb.from('gups_opportunities').select('*').order('created_at', { ascending: false }),
+    sb.from('gups_events').select('*').order('event_date'),
+    sb.from('gups_library').select('*').order('created_at', { ascending: false })
+  ]);
+  if (br.data && br.data.length) {
+    branches = br.data;
+    activeBranch = branches[0];
+    targetRotY = -activeBranch.lon * Math.PI / 180;
+  }
+  renderBranchPanel();
+  allNews = nw.data || []; renderNews('all');
+  allOpps = op.data || []; renderOpps();
+  calEventsMap = {};
+  (ev.data || []).forEach(item => {
+    const dt = new Date(item.event_date + 'T00:00:00');
+    if (dt.getMonth() === 10) calEventsMap[dt.getDate()] = item;
+  });
+  renderCal(Object.keys(calEventsMap).map(Number)[0] || 9);
+  const libEl = document.getElementById('libraryList');
+  if (lib.data && lib.data.length) {
+    libEl.innerHTML = lib.data.map(d => `<div class="lib-row"><div><strong>${esc(d.title_ar)}</strong><br><span>${esc(d.year_label || '')}</span></div>${d.file_url?`<a href="${esc(d.file_url)}" target="_blank" rel="noopener" class="pill pill-sky">فتح</a>`:`<span class="pill pill-muted">مؤرشف</span>`}</div>`).join('');
+  } else {
+    libEl.innerHTML = `<div class="lib-row"><div><strong>النظام الأساسي ووثائق المؤتمرات</strong><br><span>يمكنك إضافة روابط ملفات PDF مباشرة من لوحة الإدارة.</span></div><span class="pill pill-muted">قيد التحديث</span></div>`;
+  }
+}
+loadAllData();
+</script>
+</body>
+</html>

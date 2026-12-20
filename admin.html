@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة الإدارة | الاتحاد العام لطلبة فلسطين (GUPS)</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<style>
+  :root { --crimson:#AC2F27; --espresso:#311B12; --obsidian:#20131A; --canvas:#FAF7F2; --border:#E6DDD1; --muted:#655851; --teal:#32ACA9; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'IBM Plex Sans Arabic', sans-serif; background:var(--canvas); color:var(--espresso); min-height:100vh; }
+  header { background:var(--obsidian); color:#fff; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; }
+  .wrap { width:min(1180px, 94%); margin:28px auto; }
+  .card { background:#fff; border:1px solid var(--border); border-radius:6px; padding:24px; margin-bottom:20px; }
+  .login-box { max-width:420px; margin:80px auto; }
+  input, select, textarea { width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:4px; font-family:inherit; font-size:13px; margin-bottom:10px; }
+  button { font-family:inherit; cursor:pointer; }
+  .btn { background:var(--crimson); color:#fff; border:0; padding:10px 16px; border-radius:4px; font-weight:600; font-size:13px; }
+  .btn-out { background:transparent; color:var(--espresso); border:1px solid var(--border); padding:8px 14px; border-radius:4px; font-size:13px; }
+  .btn-del { background:#FDECEC; color:var(--crimson); border:1px solid #F3C4C4; padding:5px 10px; border-radius:4px; font-size:12px; }
+  .tabs { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+  .tab { padding:9px 15px; border:1px solid var(--border); background:#fff; border-radius:4px; font-size:13px; font-weight:600; }
+  .tab.active { background:var(--espresso); color:#fff; border-color:var(--espresso); }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:start; padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { background:var(--canvas); }
+  .err { color:var(--crimson); font-size:13px; margin-top:8px; }
+  .ok { color:#197875; font-size:13px; margin-top:8px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:720px){ .grid2 { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <strong>لوحة الإدارة — الاتحاد العام لطلبة فلسطين (GUPS)</strong>
+  <div style="display:flex;gap:10px;align-items:center">
+    <a href="./index.html" style="color:#DACEBF;font-size:13px;text-decoration:none">عرض الموقع ↗</a>
+    <button class="btn-out" id="logoutBtn" style="display:none;color:#fff;border-color:rgba(255,255,255,0.3)">خروج</button>
+  </div>
+</header>
+
+<div class="wrap" id="loginView">
+  <div class="card login-box">
+    <h2 style="margin-bottom:8px">دخول المشرفين</h2>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:18px">مخصص فقط للحسابات المسجلة في جدول <code>gups_admins</code>.</p>
+    <form id="loginForm">
+      <input type="email" id="email" placeholder="البريد الإلكتروني الإداري" required>
+      <input type="password" id="password" placeholder="كلمة المرور" required>
+      <button type="submit" class="btn" style="width:100%">تسجيل الدخول</button>
+      <div class="err" id="loginErr"></div>
+    </form>
+  </div>
+</div>
+
+<div class="wrap" id="dashView" style="display:none">
+  <div class="tabs">
+    <button class="tab active" data-t="submissions">الطلبات الواردة</button>
+    <button class="tab" data-t="news">الأخبار والبيانات</button>
+    <button class="tab" data-t="branches">الفروع العالمية</button>
+    <button class="tab" data-t="opportunities">الفرص والمنح</button>
+    <button class="tab" data-t="events">الفعاليات</button>
+    <button class="tab" data-t="library">المكتبة الرقمية</button>
+  </div>
+  <div id="tabContent"></div>
+</div>
+
+<script>
+const sb = window.supabase.createClient(window.GUPS_CONFIG.SUPABASE_URL, window.GUPS_CONFIG.SUPABASE_KEY);
+const esc = s => String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+let curTab = 'submissions';
+
+async function checkAdmin() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { showLogin(); return; }
+  const { data } = await sb.from('gups_admins').select('role').eq('user_id', session.user.id).maybeSingle();
+  if (!data) { await sb.auth.signOut(); showLogin('هذا الحساب غير مصرح له بالدخول للوحة الإدارة.'); return; }
+  document.getElementById('loginView').style.display = 'none';
+  document.getElementById('dashView').style.display = 'block';
+  document.getElementById('logoutBtn').style.display = 'inline-block';
+  loadTab(curTab);
+}
+function showLogin(msg='') {
+  document.getElementById('loginView').style.display = 'block';
+  document.getElementById('dashView').style.display = 'none';
+  document.getElementById('logoutBtn').style.display = 'none';
+  document.getElementById('loginErr').textContent = msg;
+}
+document.getElementById('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: password.value });
+  if (error) { document.getElementById('loginErr').textContent = 'بيانات الدخول غير صحيحة.'; return; }
+  checkAdmin();
+});
+document.getElementById('logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); showLogin(); });
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+  b.classList.add('active'); curTab = b.dataset.t; loadTab(curTab);
+}));
+
+async function loadTab(t) {
+  const box = document.getElementById('tabContent');
+  box.innerHTML = '<div class="card">جارٍ التحميل...</div>';
+
+  if (t === 'submissions') {
+    const { data } = await sb.from('gups_submissions').select('*').order('created_at', { ascending: false });
+    box.innerHTML = `<div class="card"><h3 style="margin-bottom:14px">الطلبات الواردة (${(data||[]).length})</h3><div style="overflow-x:auto"><table>
+      <tr><th>المسار</th><th>الاسم / الجهة</th><th>البريد</th><th>الدولة</th><th>الرسالة</th><th>الحالة</th></tr>
+      ${(data||[]).map(r => `<tr>
+        <td>${esc(r.pathway)}</td><td><strong>${esc(r.full_name)}</strong><br><span style="color:var(--muted)">${esc(r.university_org||'')}</span></td>
+        <td>${esc(r.email)}</td><td>${esc(r.country_branch||'')}</td><td>${esc(r.message)}</td>
+        <td><select onchange="updSub('${r.id}', this.value)" style="width:auto">
+          ${['new','reviewing','replied','archived'].map(s=>`<option value="${s}" ${r.status===s?'selected':''}>${s}</option>`).join('')}
+        </select></td></tr>`).join('') || '<tr><td colspan="6">لا توجد طلبات حتى الآن.</td></tr>'}
+    </table></div></div>`;
+  }
+  else if (t === 'news') {
+    const { data } = await sb.from('gups_news').select('*').order('published_at', { ascending: false });
+    box.innerHTML = `<div class="card"><h3 style="margin-bottom:12px">إضافة خبر أو بيان</h3>
+      <form onsubmit="addNews(event)">
+        <div class="grid2"><input name="title_ar" placeholder="العنوان *" required><select name="category"><option value="union">أخبار الاتحاد</option><option value="branch">أخبار الفروع</option><option value="statement">بيانات رسمية</option><option value="report">تقارير</option></select></div>
+        <div class="grid2"><input name="location_ar" placeholder="المدينة / المكان"><input name="published_at" type="date" required></div>
+        <input name="image_url" placeholder="رابط صورة اختياري (https://...)">
+        <textarea name="excerpt_ar" rows="2" placeholder="ملخص قصير"></textarea>
+        <button class="btn" type="submit">نشر فوراً</button>
+      </form></div>
+      <div class="card"><table><tr><th>العنوان</th><th>التصنيف</th><th>التاريخ</th><th></th></tr>
+      ${(data||[]).map(r=>`<tr><td>${esc(r.title_ar)}</td><td>${esc(r.category)}</td><td>${esc(r.published_at)}</td><td><button class="btn-del" onclick="delRow('gups_news','${r.id}')">حذف</button></td></tr>`).join('')}
+      </table></div>`;
+  }
+  else if (t === 'branches') {
+    const { data } = await sb.from('gups_branches').select('*').order('sort_order');
+    box.innerHTML = `<div class="card"><h3 style="margin-bottom:12px">إضافة فرع موثق</h3>
+      <form onsubmit="addBranch(event)">
+        <div class="grid2"><input name="code" placeholder="رمز الدولة (مثل: jo, tr) *" required><input name="name_ar" placeholder="الاسم بالعربية *" required></div>
+        <div class="grid2"><input name="name_en" placeholder="Name in English *" required><input name="official_url" placeholder="الرابط الرسمي (اختياري)"></div>
+        <div class="grid2"><input name="lat" type="number" step="0.01" placeholder="خط العرض Latitude *" required><input name="lon" type="number" step="0.01" placeholder="خط الطول Longitude *" required></div>
+        <textarea name="description_ar" rows="2" placeholder="وصف الفرع"></textarea>
+        <button class="btn" type="submit">حفظ الفرع</button>
+      </form></div>
+      <div class="card"><table><tr><th>الفرع</th><th>الإحداثيات</th><th>الرابط</th><th></th></tr>
+      ${(data||[]).map(r=>`<tr><td>${esc(r.name_ar)}</td><td>${r.lat}, ${r.lon}</td><td>${esc(r.official_url||'—')}</td><td><button class="btn-del" onclick="delRow('gups_branches','${r.id}')">حذف</button></td></tr>`).join('')}
+      </table></div>`;
+  }
+  else if (t === 'opportunities') {
+    const { data } = await sb.from('gups_opportunities').select('*').order('created_at', { ascending: false });
+    box.innerHTML = `<div class="card"><h3 style="margin-bottom:12px">إضافة فرصة / منحة</h3>
+      <form onsubmit="addOpp(event)">
+        <div class="grid2"><input name="title_ar" placeholder="عنوان الفرصة *" required><select name="category"><option value="scholarship">منح</option><option value="training">تدريبات</option><option value="conference">مؤتمرات</option><option value="exchange">تبادل</option><option value="competition">مسابقات</option></select></div>
+        <div class="grid2"><input name="country_scope" placeholder="الدولة / النطاق" value="دولي"><input name="deadline" type="date"></div>
+        <input name="external_url" placeholder="رابط التقديم (اختياري)">
+        <button class="btn" type="submit">نشر الفرصة</button>
+      </form></div>
+      <div class="card"><table><tr><th>العنوان</th><th>التصنيف</th><th>الموعد</th><th></th></tr>
+      ${(data||[]).map(r=>`<tr><td>${esc(r.title_ar)}</td><td>${esc(r.category)}</td><td>${esc(r.deadline||'—')}</td><td><button class="btn-del" onclick="delRow('gups_opportunities','${r.id}')">حذف</button></td></tr>`).join('')}
+      </table></div>`;
+  }
+  else if (t === 'events') {
+    const { data } = await sb.from('gups_events').select('*').order('event_date');
+    box.innerHTML = `<div class="card"><h3 style="margin-bottom:12px">إضافة فعالية للتقويم</h3>
+      <form onsubmit="addEvent(event)">
+        <div class="grid2"><input name="title_ar" placeholder="عنوان الفعالية *" required><input name="event_date" type="date" required></div>
+        <div class="grid2"><input name="location_ar" placeholder="المكان"><input name="tag_ar" placeholder="الوسم (مؤتمر، ندوة...)" value="فعالية"></div>
+        <textarea name="description_ar" rows="2" placeholder="وصف مختصر"></textarea>
+        <button class="btn" type="submit">إضافة للتقويم</button>
+      </form></div>
+      <div class="card"><table><tr><th>الفعالية</th><th>التاريخ</th><th>المكان</th><th></th></tr>
+      ${(data||[]).map(r=>`<tr><td>${esc(r.title_ar)}</td><td>${esc(r.event_date)}</td><td>${esc(r.location_ar||'—')}</td><td><button class="btn-del" onclick="delRow('gups_events','${r.id}')">حذف</button></td></tr>`).join('')}
+      </table></div>`;
+  }
+  else if (t === 'library') {
+    const { data } = await sb.from('gups_library').select('*').order('created_at', { ascending: false });
+    box.innerHTML = `<div class="card"><h3 style="margin-bottom:12px">إضافة وثيقة للمكتبة الرقمية</h3>
+      <form onsubmit="addLib(event)">
+        <div class="grid2"><input name="title_ar" placeholder="عنوان الوثيقة *" required><input name="year_label" placeholder="السنة / التاريخ"></div>
+        <input name="file_url" placeholder="رابط PDF (https://...)">
+        <button class="btn" type="submit">إضافة للمكتبة</button>
+      </form></div>
+      <div class="card"><table><tr><th>الوثيقة</th><th>السنة</th><th></th></tr>
+      ${(data||[]).map(r=>`<tr><td>${esc(r.title_ar)}</td><td>${esc(r.year_label||'—')}</td><td><button class="btn-del" onclick="delRow('gups_library','${r.id}')">حذف</button></td></tr>`).join('')}
+      </table></div>`;
+  }
+}
+
+window.updSub = async (id, status) => { await sb.from('gups_submissions').update({ status }).eq('id', id); };
+window.delRow = async (tbl, id) => { if (!confirm('تأكيد الحذف؟')) return; await sb.from(tbl).delete().eq('id', id); loadTab(curTab); };
+window.addNews = async e => { e.preventDefault(); const fd = new FormData(e.target); await sb.from('gups_news').insert([Object.fromEntries(fd)]); loadTab('news'); };
+window.addBranch = async e => { e.preventDefault(); const o = Object.fromEntries(new FormData(e.target)); o.lat = parseFloat(o.lat); o.lon = parseFloat(o.lon); await sb.from('gups_branches').insert([o]); loadTab('branches'); };
+window.addOpp = async e => { e.preventDefault(); const o = Object.fromEntries(new FormData(e.target)); if(!o.deadline) delete o.deadline; await sb.from('gups_opportunities').insert([o]); loadTab('opportunities'); };
+window.addEvent = async e => { e.preventDefault(); await sb.from('gups_events').insert([Object.fromEntries(new FormData(e.target))]); loadTab('events'); };
+window.addLib = async e => { e.preventDefault(); await sb.from('gups_library').insert([Object.fromEntries(new FormData(e.target))]); loadTab('library'); };
+checkAdmin();
+</script>
+</body>
+</html>
